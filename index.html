@@ -1,0 +1,545 @@
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:transparent;}
+
+#stage{
+  min-height:620px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-sans);
+  perspective:1200px;
+  padding:2rem 1rem;
+  position:relative;
+  overflow:hidden;
+}
+
+.scene{
+  width:100%;max-width:500px;
+  position:relative;
+}
+
+.layer{
+  display:none;
+  width:100%;
+  flex-direction:column;
+  align-items:center;
+}
+.layer.active{display:flex;}
+
+.card3d{
+  background:var(--color-background-primary);
+  border:0.5px solid var(--color-border-tertiary);
+  border-radius:20px;
+  padding:2.5rem 2rem;
+  width:100%;
+  transform-style:preserve-3d;
+  will-change:transform,opacity;
+}
+
+@keyframes morphIn{
+  0%{opacity:0;transform:rotateY(-90deg) scale(.85);}
+  60%{transform:rotateY(8deg) scale(1.02);}
+  100%{opacity:1;transform:rotateY(0deg) scale(1);}
+}
+@keyframes morphOut{
+  0%{opacity:1;transform:rotateY(0deg) scale(1);}
+  100%{opacity:0;transform:rotateY(90deg) scale(.85);}
+}
+@keyframes floatUp{
+  0%{opacity:0;transform:translateY(30px) scale(.95);}
+  100%{opacity:1;transform:translateY(0) scale(1);}
+}
+@keyframes pulse3d{
+  0%,100%{transform:scale(1) rotateZ(0deg);}
+  25%{transform:scale(1.08) rotateZ(-2deg);}
+  75%{transform:scale(1.08) rotateZ(2deg);}
+}
+@keyframes floatPetal{
+  0%{transform:translateY(0) rotate(0deg);opacity:.8;}
+  100%{transform:translateY(-120px) rotate(360deg);opacity:0;}
+}
+@keyframes shimmer{
+  0%{background-position:-200% center;}
+  100%{background-position:200% center;}
+}
+@keyframes typewriter{from{width:0;}to{width:100%;}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes popIn{
+  0%{transform:scale(0) rotate(-10deg);opacity:0;}
+  70%{transform:scale(1.15) rotate(2deg);}
+  100%{transform:scale(1) rotate(0deg);opacity:1;}
+}
+@keyframes ripple{
+  0%{transform:scale(0);opacity:.6;}
+  100%{transform:scale(2.5);opacity:0;}
+}
+@keyframes orbFloat{
+  0%,100%{transform:translateY(0) translateX(0);}
+  33%{transform:translateY(-12px) translateX(6px);}
+  66%{transform:translateY(6px) translateX(-8px);}
+}
+
+.step-track{
+  display:flex;align-items:center;gap:0;
+  justify-content:center;margin-bottom:1.75rem;
+  width:100%;
+}
+.step-node{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:500;
+  transition:all .4s ease;
+  border:0.5px solid var(--color-border-tertiary);
+  color:var(--color-text-tertiary);
+  background:var(--color-background-secondary);
+  position:relative;z-index:1;
+}
+.step-node.done{background:#F4C0D1;border-color:#D4537E;color:#993556;}
+.step-node.active{background:#D4537E;border-color:#D4537E;color:#fff;transform:scale(1.2);}
+.step-line{flex:1;height:1px;background:var(--color-border-tertiary);margin:0 -1px;transition:background .4s;}
+.step-line.done{background:#D4537E;}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;letter-spacing:.5px;padding:4px 12px;border-radius:99px;text-transform:uppercase;}
+.pill-err{background:#FCEBEB;color:#A32D2D;border:0.5px solid #F09595;}
+.pill-ok{background:#FBEAF0;color:#993556;border:0.5px solid #F4C0D1;}
+
+.err-code{
+  font-size:88px;font-weight:500;color:#E24B4A;line-height:1;
+  letter-spacing:-5px;margin:1.25rem 0 .5rem;
+  background:linear-gradient(135deg,#E24B4A,#F09595,#E24B4A);
+  background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:shimmer 2.5s linear infinite;
+}
+.err-title{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:.4rem;}
+.err-sub{font-size:13px;color:var(--color-text-secondary);line-height:1.8;margin-bottom:1.5rem;}
+.err-mono{
+  font-family:var(--font-mono);font-size:12px;color:var(--color-text-tertiary);
+  background:var(--color-background-secondary);border-radius:10px;
+  padding:.75rem 1rem;line-height:2.1;margin-bottom:1.75rem;
+  width:100%;text-align:left;border:0.5px solid var(--color-border-tertiary);
+}
+
+.btn{
+  border:none;padding:.72rem 2.2rem;border-radius:10px;
+  font-size:14px;font-weight:500;cursor:pointer;
+  font-family:var(--font-sans);
+  transition:transform .15s,opacity .15s,box-shadow .15s;
+  position:relative;overflow:hidden;
+}
+.btn:active{transform:scale(.96);}
+.btn-red{background:#E24B4A;color:#fff;}
+.btn-pink{background:#D4537E;color:#fff;}
+.btn-outline{background:transparent;color:#D4537E;border:0.5px solid #D4537E;}
+.btn-outline:hover{background:#D4537E;color:#fff;}
+.btn .ripple-el{
+  position:absolute;border-radius:50%;
+  background:rgba(255,255,255,.35);
+  width:80px;height:80px;margin-top:-40px;margin-left:-40px;
+  animation:ripple .5s ease-out forwards;
+  pointer-events:none;
+}
+
+.reveal-orbs{position:relative;width:120px;height:120px;margin-bottom:1.5rem;}
+.orb{
+  position:absolute;width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+}
+.orb1{top:0;left:38px;background:#FBEAF0;animation:orbFloat 3s ease-in-out infinite;}
+.orb2{bottom:0;left:0;background:#E1F5EE;animation:orbFloat 3s ease-in-out infinite .8s;}
+.orb3{bottom:0;right:0;background:#FAEEDA;animation:orbFloat 3s ease-in-out infinite 1.6s;}
+.reveal-title{font-size:22px;font-weight:500;color:var(--color-text-primary);margin-bottom:.5rem;text-align:center;}
+.reveal-sub{font-size:14px;color:var(--color-text-secondary);line-height:1.9;text-align:center;margin-bottom:1.75rem;}
+
+.game-wrap{width:100%;}
+.game-head{text-align:center;margin-bottom:.9rem;}
+.game-head h2{font-size:17px;font-weight:500;color:var(--color-text-primary);}
+.game-head p{font-size:13px;color:var(--color-text-secondary);margin-top:2px;}
+.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:.75rem;}
+.prog-bar{flex:1;height:5px;background:var(--color-background-secondary);border-radius:99px;overflow:hidden;}
+.prog-fill{height:5px;background:#D4537E;border-radius:99px;transition:width .4s ease;width:0%;}
+.prog-label{font-size:12px;color:var(--color-text-tertiary);min-width:36px;text-align:right;}
+#cv{border-radius:14px;border:0.5px solid #9FE1CB;background:#f0faf4;cursor:crosshair;touch-action:none;width:100%;max-width:460px;height:290px;display:block;}
+.game-hint{font-size:12px;color:var(--color-text-tertiary);text-align:center;margin-top:.6rem;}
+
+.jar-wrap{text-align:center;width:100%;}
+.jar-title{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:.2rem;}
+.jar-sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.25rem;}
+.jar-svg{cursor:pointer;transition:transform .25s cubic-bezier(.34,1.56,.64,1);}
+.jar-svg:hover{transform:scale(1.06) rotate(-1deg);}
+.note-card{
+  background:var(--color-background-primary);border:0.5px solid #F4C0D1;
+  border-radius:14px;padding:1.25rem 1.5rem;margin-top:1.25rem;
+  width:100%;min-height:76px;
+  transition:opacity .3s,transform .3s;
+  transform:translateY(0);
+}
+.note-card.swap{opacity:0;transform:translateY(8px);}
+.note-tag{display:inline-block;font-size:11px;font-weight:500;color:#993556;background:#FBEAF0;border:0.5px solid #F4C0D1;border-radius:99px;padding:3px 10px;margin-bottom:.5rem;}
+.note-text{font-size:15px;color:var(--color-text-primary);line-height:1.85;}
+.jar-footer{display:flex;flex-direction:column;align-items:center;gap:.65rem;margin-top:1rem;}
+.jar-count{font-size:12px;color:var(--color-text-tertiary);}
+.jar-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+
+.letter-confetti{text-align:center;font-size:28px;letter-spacing:10px;margin-bottom:1.5rem;animation:floatUp .7s ease;}
+.letter-paper{
+  background:var(--color-background-primary);
+  border:0.5px solid #F4C0D1;border-radius:18px;
+  padding:2.5rem 2.25rem;width:100%;
+  position:relative;overflow:hidden;
+}
+.letter-paper::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,#F4C0D1,#D4537E,#ED93B1,#D4537E,#F4C0D1);
+  background-size:200% auto;animation:shimmer 3s linear infinite;
+}
+.letter-header{display:flex;align-items:center;gap:8px;margin-bottom:1.5rem;}
+.letter-icon{width:36px;height:36px;border-radius:50%;background:#FBEAF0;display:flex;align-items:center;justify-content:center;border:0.5px solid #F4C0D1;}
+.letter-to{font-size:14px;font-weight:500;color:#D4537E;}
+.letter-body{font-size:15px;color:var(--color-text-primary);line-height:2.1;white-space:pre-line;font-family:var(--font-serif);}
+.cursor{display:inline-block;width:2px;height:15px;background:#D4537E;vertical-align:text-bottom;animation:blink .65s infinite;}
+.letter-sign{text-align:right;font-size:14px;color:#D4537E;font-weight:500;margin-top:1.75rem;padding-top:1rem;border-top:0.5px solid #F4C0D1;display:none;animation:floatUp .6s ease;}
+
+.petals-container{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:hidden;}
+.petal{
+  position:absolute;bottom:-20px;
+  font-size:16px;
+  animation:floatPetal linear forwards;
+  opacity:0;
+}
+</style>
+
+<div id="stage">
+  <div class="petals-container" id="petals"></div>
+  <div class="scene">
+
+    <div class="layer active" id="l1">
+      <div class="step-track">
+        <div class="step-node active" id="s1">1</div>
+        <div class="step-line" id="sl1"></div>
+        <div class="step-node" id="s2">2</div>
+        <div class="step-line" id="sl2"></div>
+        <div class="step-node" id="s3">3</div>
+        <div class="step-line" id="sl3"></div>
+        <div class="step-node" id="s4">4</div>
+      </div>
+      <div class="card3d" id="err-card" style="text-align:center;">
+        <span class="pill pill-err"><i class="ti ti-alert-circle" style="font-size:13px" aria-hidden="true"></i> Error 404</span>
+        <div class="err-code">404</div>
+        <div class="err-title">পৃষ্ঠাটি পাওয়া যাচ্ছে না</div>
+        <div class="err-sub">সার্ভারে একটি সমস্যা হয়েছে।<br>অনুরোধ করা রিসোর্স খুঁজে পাওয়া যাচ্ছে না।</div>
+        <div class="err-mono" id="err-log">
+          GET /surprise → 404 Not Found<br>
+          Error: Resource unavailable<br>
+          Timestamp: <span id="ts"></span><br>
+          Request-ID: joya-<span id="rid"></span>
+        </div>
+        <button class="btn btn-red" id="retry-btn" onclick="retryClick(event)">Retry Connection</button>
+      </div>
+    </div>
+
+    <div class="layer" id="l2">
+      <div class="step-track">
+        <div class="step-node done">✓</div>
+        <div class="step-line done"></div>
+        <div class="step-node active">2</div>
+        <div class="step-line"></div>
+        <div class="step-node">3</div>
+        <div class="step-line"></div>
+        <div class="step-node">4</div>
+      </div>
+      <div class="card3d" style="text-align:center;">
+        <div class="reveal-orbs">
+          <div class="orb orb1">🌸</div>
+          <div class="orb orb2">🌿</div>
+          <div class="orb orb3">✨</div>
+        </div>
+        <div class="reveal-title">অপেক্ষা করো, জয়া...</div>
+        <div class="reveal-sub">এটা আসলে error ছিল না।<br>তোমার জন্য কিছু একটা লুকিয়ে আছে।<br>ভেতরে এসো।</div>
+        <button class="btn btn-pink" onclick="morph('l2','l3',3,goGame)">ভেতরে আসো</button>
+      </div>
+    </div>
+
+    <div class="layer" id="l3">
+      <div class="step-track">
+        <div class="step-node done">✓</div><div class="step-line done"></div>
+        <div class="step-node done">✓</div><div class="step-line done"></div>
+        <div class="step-node active">3</div><div class="step-line"></div>
+        <div class="step-node">4</div>
+      </div>
+      <div class="card3d" style="padding:1.5rem;">
+        <div class="game-wrap">
+          <div class="game-head"><h2>ফুলের বাগান</h2><p>সব ফুল তুলে নাও</p></div>
+          <div class="progress-row">
+            <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+            <span class="prog-label" id="prog-lbl">0/8</span>
+          </div>
+          <canvas id="cv" width="460" height="290"></canvas>
+          <div class="game-hint">ফুলে ক্লিক বা ট্যাপ করো</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer" id="l4">
+      <div class="step-track">
+        <div class="step-node done">✓</div><div class="step-line done"></div>
+        <div class="step-node done">✓</div><div class="step-line done"></div>
+        <div class="step-node done">✓</div><div class="step-line done"></div>
+        <div class="step-node active">4</div>
+      </div>
+      <div class="card3d">
+        <div class="jar-wrap">
+          <div class="jar-title">স্মৃতির কুপি</div>
+          <div class="jar-sub">প্রতিটা কাগজে একটা কথা আছে</div>
+          <svg class="jar-svg" viewBox="0 0 160 180" width="140" height="158" onclick="openNote()" xmlns="http://www.w3.org/2000/svg">
+            <rect x="48" y="14" width="64" height="14" rx="7" fill="#F4C0D1"/>
+            <rect x="26" y="28" width="108" height="128" rx="18" fill="#FBEAF0" stroke="#F4C0D1" stroke-width="1.2"/>
+            <rect x="40" y="42" width="80" height="10" rx="5" fill="#F4C0D1" opacity=".85" id="n0"/>
+            <rect x="40" y="58" width="70" height="10" rx="5" fill="#ED93B1" opacity=".75" id="n1"/>
+            <rect x="40" y="74" width="76" height="10" rx="5" fill="#F4C0D1" opacity=".9" id="n2"/>
+            <rect x="40" y="90" width="64" height="10" rx="5" fill="#ED93B1" opacity=".65" id="n3"/>
+            <rect x="40" y="106" width="78" height="10" rx="5" fill="#F4C0D1" opacity=".8" id="n4"/>
+            <rect x="40" y="122" width="60" height="10" rx="5" fill="#ED93B1" opacity=".7" id="n5"/>
+            <ellipse cx="80" cy="156" rx="46" ry="9" fill="#F0997B" opacity=".12"/>
+          </svg>
+          <div class="note-card" id="note-card">
+            <div class="note-tag">স্মৃতি <span id="note-num">#?</span></div>
+            <div class="note-text" id="note-text">জারটায় ক্লিক করো...</div>
+          </div>
+          <div class="jar-footer">
+            <div class="jar-count" id="jar-count">0 / 6 স্মৃতি খোলা হয়েছে</div>
+            <div class="jar-btns">
+              <button class="btn btn-outline" id="btn-next" onclick="openNote()">পরের স্মৃতি</button>
+              <button class="btn btn-pink" id="btn-letter" style="display:none;" onclick="morph('l4','l5',5,goLetter)">চিঠিটা পড়ো</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer" id="l5">
+      <div class="letter-confetti">🌸 🌷 🌸 🌷 🌸</div>
+      <div class="card3d letter-paper">
+        <div class="letter-header">
+          <div class="letter-icon"><i class="ti ti-heart" style="font-size:17px;color:#D4537E" aria-hidden="true"></i></div>
+          <div class="letter-to">প্রিয় জয়া,</div>
+        </div>
+        <div class="letter-body" id="letter-body"></div>
+        <div class="letter-sign" id="letter-sign">— তোমার জন্যই ❤️</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const now = new Date();
+$('ts').textContent = now.toLocaleTimeString('bn-BD');
+$('rid').textContent = Math.random().toString(36).slice(2,8).toUpperCase();
+
+function addRipple(e, btn) {
+  const r = document.createElement('span');
+  r.className = 'ripple-el';
+  const rect = btn.getBoundingClientRect();
+  r.style.left = (e.clientX - rect.left) + 'px';
+  r.style.top = (e.clientY - rect.top) + 'px';
+  btn.appendChild(r);
+  setTimeout(() => r.remove(), 520);
+}
+
+function morph(fromId, toId, nextStep, cb) {
+  const from = $(fromId);
+  from.style.animation = 'morphOut .45s ease forwards';
+  setTimeout(() => {
+    from.style.display = 'none';
+    from.style.animation = '';
+    const to = $(toId);
+    to.style.display = 'flex';
+    to.style.animation = 'morphIn .55s cubic-bezier(.34,1.3,.64,1) forwards';
+    spawnPetals();
+    if (cb) cb();
+  }, 440);
+}
+
+function spawnPetals() {
+  const cont = $('petals');
+  const symbols = ['🌸','🌷','🌺','✿','❀'];
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    p.style.left = (5 + Math.random() * 90) + '%';
+    p.style.animationDuration = (.8 + Math.random() * 1.2) + 's';
+    p.style.animationDelay = (Math.random() * .5) + 's';
+    p.style.fontSize = (12 + Math.random() * 10) + 'px';
+    p.style.opacity = '1';
+    cont.appendChild(p);
+    setTimeout(() => p.remove(), 2200);
+  }
+}
+
+let retries = 0;
+function retryClick(e) {
+  addRipple(e, $('retry-btn'));
+  retries++;
+  const btn = $('retry-btn');
+  if (retries === 1) {
+    btn.textContent = 'সংযোগ হচ্ছে...';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = 'ব্যর্থ হয়েছে। আবার চেষ্টা করো';
+      $('err-log').innerHTML += '<br><span style="color:#E24B4A">Retry 1: Connection timeout (504)</span>';
+    }, 1500);
+  } else {
+    btn.textContent = 'সংযোগ হচ্ছে...';
+    btn.disabled = true;
+    setTimeout(() => morph('l1','l2',2,null), 1600);
+  }
+}
+
+const TOTAL = 8;
+let score = 0, flowers = [], parts = [], gActive = false, raf = null;
+const FC = ['#ED93B1','#F4C0D1','#FAC775','#9FE1CB','#D4537E','#EF9F27','#5DCAA5','#F0997B'];
+const SC = ['#3B6D11','#1D9E75','#639922','#0F6E56'];
+
+function goGame() {
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  flowers = []; parts = []; score = 0; gActive = true;
+  $('prog').style.width = '0%'; $('prog-lbl').textContent = '0/8';
+  for (let i = 0; i < TOTAL; i++) {
+    flowers.push({
+      x: 36 + Math.random()*(cv.width-72),
+      y: 48 + Math.random()*(cv.height-86),
+      r: 20+Math.random()*10, c:FC[i%FC.length], sc:SC[i%SC.length],
+      picked:false, wb:Math.random()*Math.PI*2, ws:.022+Math.random()*.02
+    });
+  }
+  if (raf) cancelAnimationFrame(raf);
+  loop(cv, ctx);
+  cv.onclick = e => pick(e.clientX, e.clientY, cv);
+  cv.ontouchstart = e => { e.preventDefault(); pick(e.touches[0].clientX, e.touches[0].clientY, cv); };
+}
+
+function loop(cv, ctx) {
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#f0faf4'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#d4f0e0'; ctx.fillRect(0,cv.height-14,cv.width,14);
+  for (let gx=6;gx<cv.width;gx+=13) {
+    ctx.strokeStyle='#5DCAA5';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(gx,cv.height-14);
+    ctx.quadraticCurveTo(gx+4,cv.height-28,gx+2,cv.height-33);ctx.stroke();
+  }
+  flowers.forEach(f => {
+    if (f.picked) return;
+    f.wb+=f.ws;
+    ctx.save();ctx.translate(f.x+Math.sin(f.wb)*2,f.y);
+    ctx.strokeStyle=f.sc;ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(0,f.r);ctx.lineTo(0,f.r+24);ctx.stroke();
+    for (let p=0;p<6;p++) {
+      const a=(p/6)*Math.PI*2;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a)*f.r*.68,Math.sin(a)*f.r*.68,f.r*.42,f.r*.26,a,0,Math.PI*2);
+      ctx.fillStyle=f.c;ctx.globalAlpha=.88;ctx.fill();
+    }
+    ctx.globalAlpha=1;ctx.beginPath();ctx.arc(0,0,f.r*.35,0,Math.PI*2);
+    ctx.fillStyle='#FAC775';ctx.fill();ctx.restore();
+  });
+  parts = parts.filter(p=>p.a>.04);
+  parts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.2;p.a-=.04;
+    ctx.save();ctx.globalAlpha=p.a;ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();
+  });
+  if (gActive) raf = requestAnimationFrame(()=>loop(cv,ctx));
+}
+
+function pick(cx,cy,cv) {
+  if (!gActive) return;
+  const rect=cv.getBoundingClientRect();
+  const x=(cx-rect.left)*(cv.width/rect.width);
+  const y=(cy-rect.top)*(cv.height/rect.height);
+  flowers.forEach(f=>{
+    if (!f.picked && Math.hypot(f.x-x,f.y-y)<f.r+20) {
+      f.picked=true;
+      for (let i=0;i<14;i++) parts.push({x:f.x,y:f.y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*5-2,r:3+Math.random()*4,c:f.c,a:1});
+      score++;
+      const pct=Math.round(score/TOTAL*100);
+      $('prog').style.width=pct+'%';
+      $('prog-lbl').textContent=score+'/'+TOTAL;
+      if (score>=TOTAL) { gActive=false; setTimeout(()=>morph('l3','l4',4,null),900); }
+    }
+  });
+}
+
+const notes=[
+  "তুমি আমার সবচেয়ে প্রিয় মানুষ। তোমাকে ছাড়া দিনগুলো ফাঁকা মনে হয়।",
+  "তোমার হাসিটা দেখলে আমার সব ক্লান্তি চলে যায়।",
+  "তোমার সাথে কাটানো প্রতিটা মুহূর্ত আমার কাছে অমূল্য।",
+  "তুমি না থাকলে জীবনটা অনেক রঙহীন হয়ে যেত।",
+  "তোমার কথা ভাবলেই মনের ভেতরটা উষ্ণ হয়ে ওঠে।",
+  "তোমাকে পেয়ে আমি সত্যিই অনেক ভাগ্যবান।"
+];
+let noteIdx=0;
+
+function openNote() {
+  if (noteIdx>=notes.length) return;
+  const nids=['n0','n1','n2','n3','n4','n5'];
+  $(nids[noteIdx]).style.opacity='.08';
+  const card=$('note-card');
+  card.classList.add('swap');
+  setTimeout(()=>{
+    $('note-num').textContent='#'+(noteIdx+1);
+    $('note-text').textContent=notes[noteIdx];
+    card.classList.remove('swap');
+  },280);
+  noteIdx++;
+  $('jar-count').textContent=noteIdx+' / 6 স্মৃতি খোলা হয়েছে';
+  if (noteIdx>=notes.length) {
+    $('btn-next').style.display='none';
+    $('btn-letter').style.display='inline-block';
+    $('jar-count').textContent='সব স্মৃতি খোলা হয়ে গেছে!';
+  }
+}
+
+function goLetter() {
+  spawnPetals();spawnPetals();
+  const text=`জয়া,
+
+তুমি হয়তো ভাবছ এত কিছুর পরে আবার চিঠি কেন।
+আসলে কিছু কথা মুখে বলা যায় না — শুধু লেখা যায়।
+
+তোমাকে প্রথম দেখেছিলাম, তখন থেকেই কেমন একটা অনুভূতি হয়েছিল — এই মানুষটার সাথে থাকলে ভালো লাগবে। আর সত্যিই ভালো লাগে। প্রতিদিন।
+
+তোমার সাথে কথা বলতে বলতে রাত শেষ হয়ে যায়, বুঝতেও পারি না। তোমার হাসি দেখলে মনটা হালকা হয়ে যায়। তোমার রাগ দেখলেও ভালো লাগে — কারণ সেই রাগটাও তোমার।
+
+তুমি শুধু আমার ভালোবাসা নও — তুমি আমার সবচেয়ে কাছের মানুষ। যার সাথে সব কথা বলা যায়, সব কিছু ভাগ করা যায়।
+
+তোমার ছোট ছোট কথাগুলো, হঠাৎ রাগ করা, তারপর আবার হেসে ফেলা — সবকিছুই আমার কাছে অনেক দামি।
+
+আমি জানি না ভবিষ্যতে কী আছে। কিন্তু এটুকু জানি — তুমি পাশে থাকলে সব কিছু সহজ লাগে।
+
+আজকের এই ছোট্ট surprise টা তোমাকে একটাই কথা বলার জন্য —
+
+তোমাকে ভালোবাসি, জয়া।
+অনেক অনেক বেশি।`;
+
+  const el=$('letter-body');
+  el.innerHTML='<span class="cursor"></span>';
+  const cur=el.querySelector('.cursor');
+  let i=0;
+  function type(){
+    if (i<text.length){
+      el.insertBefore(document.createTextNode(text[i]),cur);
+      i++;
+      setTimeout(type, text[i-1]==='\n'?110:i<8?55:24);
+    } else {
+      cur.remove();
+      $('letter-sign').style.display='block';
+      spawnPetals();
+    }
+  }
+  setTimeout(type,600);
+}
+</script>
